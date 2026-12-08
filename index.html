@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#21152f">
+  <meta name="description" content="Fuga do Chocolate — um jogo de navegador com um gato e um ratinho originais.">
+  <title>Fuga do Chocolate — Gato e Ratinho</title>
+  <style>
+    :root {
+      --ink: #fff8e8;
+      --muted: #d4c8dc;
+      --orange: #ffad22;
+      --yellow: #ffe36a;
+      --purple: #21152f;
+      --panel: #30203f;
+      --pink: #ff6688;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 16px 36px;
+      color: var(--ink);
+      font-family: ui-rounded, "Trebuchet MS", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255,173,34,.19), transparent 28rem),
+        radial-gradient(circle at 88% 22%, rgba(255,102,136,.13), transparent 24rem),
+        linear-gradient(145deg, #160f22, #2b1938 58%, #171020);
+    }
+    .app { width: min(100%, 1040px); margin: 0 auto; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin: 0 0 14px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark { display:grid; place-items:center; width:48px; height:48px; border-radius:15px; background:linear-gradient(145deg,#ffdc59,#ff9322); box-shadow:0 5px 0 #b95314; font-size:27px; }
+    h1 { margin:0; font-size:clamp(20px,4vw,30px); line-height:1; letter-spacing:-.7px; }
+    .subtitle { margin:5px 0 0; color:var(--muted); font-size:13px; }
+    .tag { border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.07); color:#ffe99c; padding:8px 12px; border-radius:999px; font-size:12px; font-weight:800; white-space:nowrap; }
+    .game-shell { padding:12px; border:1px solid rgba(255,255,255,.13); border-radius:24px; background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035)); box-shadow:0 24px 65px rgba(0,0,0,.35); }
+    .hud { display:grid; grid-template-columns:repeat(4,1fr) auto; gap:9px; margin-bottom:10px; }
+    .stat { min-width:0; padding:9px 12px; border-radius:13px; background:rgba(12,8,19,.38); border:1px solid rgba(255,255,255,.08); }
+    .stat-label { display:block; color:#c9bace; font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; }
+    .stat-value { display:block; margin-top:3px; font-size:20px; font-weight:900; line-height:1; color:#fff2bb; }
+    .hud-actions { display:flex; gap:7px; }
+    button { font:inherit; cursor:pointer; border:0; }
+    .small-btn { min-width:43px; padding:0 12px; border-radius:12px; color:var(--ink); background:#493354; border:1px solid rgba(255,255,255,.13); font-weight:800; }
+    .small-btn:hover { background:#60436d; }
+    .stage { position:relative; overflow:hidden; border-radius:16px; border:2px solid rgba(255,226,135,.35); background:#261c31; line-height:0; }
+    canvas { display:block; width:100%; height:auto; aspect-ratio: 960 / 600; }
+    .screen { position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; padding:clamp(14px,4vw,34px); background:rgba(18,11,27,.76); backdrop-filter:blur(5px); line-height:normal; }
+    .screen.hidden { display:none; }
+    .intro-card { width:min(100%,620px); overflow:hidden; border-radius:20px; background:#fff4d5; color:#38243d; box-shadow:0 18px 50px rgba(0,0,0,.4); text-align:center; }
+    .hero-image { display:block; width:100%; height:clamp(145px,25vw,245px); object-fit:cover; object-position:center 39%; }
+    .intro-copy { padding:18px 24px 22px; }
+    .intro-copy h2 { margin:0 0 7px; color:#d82e25; font-size:clamp(23px,4vw,35px); text-transform:uppercase; letter-spacing:.5px; }
+    .intro-copy p { margin:0 auto 14px; max-width:470px; font-size:14px; line-height:1.5; color:#5b4a50; }
+    .primary-btn { padding:13px 28px; border-radius:999px; color:#51220a; background:linear-gradient(180deg,#ffe66c,#ffad24); box-shadow:0 5px 0 #c76616; font-weight:1000; text-transform:uppercase; letter-spacing:.7px; }
+    .primary-btn:hover { transform:translateY(-1px); filter:brightness(1.04); }
+    .primary-btn:active { transform:translateY(3px); box-shadow:0 2px 0 #c76616; }
+    .screen-result .intro-card { padding:30px 24px; }
+    .screen-result h2 { margin:0 0 8px; color:#d82e25; font-size:clamp(26px,5vw,40px); }
+    .screen-result p { color:#5b4a50; line-height:1.5; }
+    .tips { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px 18px; padding:12px 4px 1px; color:#d4c8dc; font-size:12px; }
+    .tips strong { color:#ffe99c; }
+    .mobile-controls { display:none; justify-content:center; align-items:center; margin:14px auto 4px; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+    .pad { display:grid; width:min(100%,380px); grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,clamp(78px,22vw,100px)); gap:10px; }
+    .pad button { border-radius:18px; color:#fff5d7; background:linear-gradient(145deg,#62436f,#3d2a4c); border:1px solid rgba(255,255,255,.16); font-size:clamp(34px,10vw,46px); font-weight:900; box-shadow:0 5px 0 #160f22; touch-action:none; -webkit-tap-highlight-color:transparent; }
+    .pad button:active, .pad button.pressed { background:#a45a76; transform:translateY(3px); box-shadow:0 2px 0 #160f22; }
+    .pad .up { grid-column:2; grid-row:1; }
+    .pad .left { grid-column:1; grid-row:2; }
+    .pad .down { grid-column:2; grid-row:2; }
+    .pad .right { grid-column:3; grid-row:2; }
+    .touch-hint { display:none; }
+    .footer { margin:14px 4px 0; color:#a99ab1; text-align:center; font-size:11px; }
+    @media (max-width:700px) {
+      body { padding:14px 9px 26px; }
+      .game-shell { padding:8px; border-radius:18px; }
+      .topbar { align-items:flex-start; }
+      .tag { display:none; }
+      .hud { grid-template-columns:repeat(4,1fr); }
+      .stat { padding:8px 7px; }
+      .stat-label { font-size:8px; letter-spacing:.6px; }
+      .stat-value { font-size:17px; }
+      .hud-actions { grid-column:1/-1; justify-content:flex-end; }
+      .small-btn { min-height:35px; }
+      .mobile-controls { display:flex; }
+      .tips { font-size:11px; }
+    }
+    @media (min-width:701px) and (pointer:coarse) { .mobile-controls { display:flex; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">🍫</div>
+        <div>
+          <h1>Fuga do Chocolate</h1>
+          <p class="subtitle">Um gato, um ratinho e muitos chocolates</p>
+        </div>
+      </div>
+      <div class="tag">UM JOGO DE PERSEGUIÇÃO</div>
+    </header>
+
+    <section class="game-shell" aria-label="Jogo Fuga do Chocolate">
+      <div class="hud">
+        <div class="stat"><span class="stat-label">Chocolates</span><span class="stat-value" id="score">0 / 10</span></div>
+        <div class="stat"><span class="stat-label">Vidas</span><span class="stat-value" id="lives">❤️❤️❤️</span></div>
+        <div class="stat"><span class="stat-label">Recorde</span><span class="stat-value" id="best">0</span></div>
+        <div class="stat"><span class="stat-label">Nível</span><span class="stat-value" id="level">1</span></div>
+        <div class="hud-actions">
+          <button class="small-btn" id="pauseBtn" type="button" aria-label="Pausar jogo">Ⅱ Pausar</button>
+          <button class="small-btn" id="soundBtn" type="button" aria-label="Ativar ou desativar som">♫ Som</button>
+        </div>
+      </div>
+
+      <div class="stage">
+        <canvas id="game" width="960" height="600" aria-label="Jogo de perseguição. Use as setas para controlar o ratinho roxo."></canvas>
+
+        <div class="screen" id="startScreen">
+          <div class="intro-card">
+            <img class="hero-image" src="assets/aventura-chocolate.png" alt="Gato verde-azulado perseguindo ratinho roxo em uma cozinha">
+            <div class="intro-copy">
+              <h2>Fuga do Chocolate!</h2>
+              <p>Ajude o ratinho a pegar <strong>10 chocolates</strong> antes que o gato consiga alcançá-lo. Desvie dos móveis, use os corredores e não deixe o gato chegar perto!</p>
+              <button class="primary-btn" id="startBtn" type="button">Começar jogo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="screen hidden" id="pauseScreen">
+          <div class="intro-card screen-result">
+            <h2>Jogo pausado</h2>
+            <p>Respire um pouco. O gato está esperando o próximo desafio!</p>
+            <button class="primary-btn" id="resumeBtn" type="button">Continuar</button>
+          </div>
+        </div>
+
+        <div class="screen hidden" id="resultScreen">
+          <div class="intro-card screen-result">
+            <h2 id="resultTitle">Boa!</h2>
+            <p id="resultText">Você conseguiu!</p>
+            <button class="primary-btn" id="againBtn" type="button">Jogar novamente</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mobile-controls" aria-label="Controles para celular">
+        <div class="pad">
+          <button class="up" data-dir="up" aria-label="Cima">▲</button>
+          <button class="left" data-dir="left" aria-label="Esquerda">◀</button>
+          <button class="down" data-dir="down" aria-label="Baixo">▼</button>
+          <button class="right" data-dir="right" aria-label="Direita">▶</button>
+        </div>
+        <div class="touch-hint">Use as setas para mover o ratinho.</div>
+      </div>
+      <div class="tips">
+        <span><strong>Teclado:</strong> setas ou W A S D</span>
+        <span><strong>Objetivo:</strong> pegue 10 chocolates</span>
+        <span><strong>P:</strong> pausar</span>
+      </div>
+    </section>
+    <p class="footer">Jogo de navegador em HTML5 • Personagens originais • Feito para publicação no GitHub Pages</p>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height, TILE = 40, COLS = W / TILE, ROWS = H / TILE;
+      const $ = (id) => document.getElementById(id);
+      const ui = {
+        score: $('score'), lives: $('lives'), best: $('best'), level: $('level'),
+        start: $('startScreen'), pause: $('pauseScreen'), result: $('resultScreen'),
+        resultTitle: $('resultTitle'), resultText: $('resultText'), pauseBtn: $('pauseBtn'), soundBtn: $('soundBtn')
+      };
+
+      // Armários e móveis formam pequenos corredores na cozinha.
+      const furniture = [
+        [5,3],[6,3],[7,3],[5,4],[6,4],[7,4],
+        [13,2],[14,2],[13,3],[14,3],[13,4],[14,4],[13,5],[14,5],
+        [18,5],[19,5],[20,5],[18,6],[19,6],[20,6],
+        [3,9],[4,9],[3,10],[4,10],[3,11],[4,11],
+        [9,10],[10,10],[11,10],[12,10],
+        [16,11],[17,11],[16,12],[17,12]
+      ];
+      const blocked = new Set(furniture.map(([x,y]) => `${x},${y}`));
+      const inside = (x,y) => x > 0 && y > 0 && x < COLS-1 && y < ROWS-1;
+      const walkable = (x,y) => inside(x,y) && !blocked.has(`${x},${y}`);
+      const center = (x,y) => ({x:(x+.5)*TILE, y:(y+.5)*TILE});
+      const toTile = (v) => Math.floor(v / TILE);
+      const keys = Object.create(null);
+      const touch = {up:false,down:false,left:false,right:false};
+      let player, cat, chocolate, score=0, lives=3, level=1, best=0;
+      let particles=[], popups=[], shake=0, countdown=0;
+      let running=false, paused=false, ended=false, soundOn=true, lastTime=0, catThink=0, catPath=[], invulnerable=0, flash=0;
+      let audioContext=null;
+      try { best = Number(localStorage.getItem('chocolate-chase-best') || 0); } catch (_) { best=0; }
+      ui.best.textContent = best;
+
+      function randomFloor(exclude=[]) {
+        const banned = new Set(exclude);
+        const available=[];
+        for(let y=1;y<ROWS-1;y++) for(let x=1;x<COLS-1;x++) {
+          const key=`${x},${y}`;
+          if(walkable(x,y) && !banned.has(key)) available.push({x,y});
+        }
+        return available[Math.floor(Math.random()*available.length)] || {x:2,y:2};
+      }
+      function catSpeed() { return 100 + level*14 + score*3; }
+      function resetEntities() {
+        const p=center(2,2), c=center(COLS-3,ROWS-3);
+        player={x:p.x,y:p.y,r:12,speed:190};
+        cat={x:c.x,y:c.y,r:15,speed:catSpeed()};
+        catPath=[]; catThink=0; invulnerable=.8;
+        placeChocolate();
+      }
+      function placeChocolate() {
+        const px=toTile(player.x), py=toTile(player.y), cx=toTile(cat.x), cy=toTile(cat.y);
+        let spot, tries=0;
+        do { spot=randomFloor([`${px},${py}`,`${cx},${cy}`]); tries++; }
+        while(tries<30 && (Math.hypot(spot.x-cx,spot.y-cy)<5 || Math.hypot(spot.x-px,spot.y-py)<4));
+        chocolate=center(spot.x,spot.y);
+      }
+      function resetGame() {
+        score=0; lives=3; level=1; paused=false; ended=false; running=true; flash=0; particles=[]; popups=[]; shake=0;
+        resetEntities(); countdown=1.2;
+        ui.start.classList.add('hidden'); ui.pause.classList.add('hidden'); ui.result.classList.add('hidden');
+        ui.pauseBtn.textContent='Ⅱ Pausar';
+        updateHud();
+      }
+      function updateHud() {
+        ui.score.textContent=`${score} / 10`;
+        ui.lives.textContent='❤️'.repeat(Math.max(0,lives)) || '—';
+        ui.best.textContent=best;
+        ui.level.textContent=level;
+      }
+      function playTone(freq=600,duration=.09,type='sine') {
+        if(!soundOn) return;
+        try {
+          audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+          const osc=audioContext.createOscillator(), gain=audioContext.createGain();
+          osc.type=type; osc.frequency.setValueAtTime(freq,audioContext.currentTime);
+          gain.gain.setValueAtTime(.07,audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+          osc.connect(gain); gain.connect(audioContext.destination); osc.start(); osc.stop(audioContext.currentTime+duration);
+        } catch (_) { /* Som opcional: o jogo continua mesmo se o navegador bloquear áudio. */ }
+      }
+      function circleHitsWall(x,y,r) {
+        const minX=toTile(x-r), maxX=toTile(x+r), minY=toTile(y-r), maxY=toTile(y+r);
+        for(let ty=minY;ty<=maxY;ty++) for(let tx=minX;tx<=maxX;tx++) {
+          if(walkable(tx,ty)) continue;
+          const left=tx*TILE, top=ty*TILE;
+          const nearX=Math.max(left,Math.min(x,left+TILE));
+          const nearY=Math.max(top,Math.min(y,top+TILE));
+          if((x-nearX)**2+(y-nearY)**2 < r*r) return true;
+        }
+        return false;
+      }
+      function movePlayer(dt) {
+        let dx=(keys.ArrowRight||keys.d||touch.right?1:0)-(keys.ArrowLeft||keys.a||touch.left?1:0);
+        let dy=(keys.ArrowDown||keys.s||touch.down?1:0)-(keys.ArrowUp||keys.w||touch.up?1:0);
+        if(dx && dy) { dx*=Math.SQRT1_2; dy*=Math.SQRT1_2; }
+        const step=player.speed*dt;
+        const nx=player.x+dx*step, ny=player.y+dy*step;
+        if(!circleHitsWall(nx,player.y,player.r)) player.x=nx;
+        if(!circleHitsWall(player.x,ny,player.r)) player.y=ny;
+      }
+      function findPath(startX,startY,targetX,targetY) {
+        const sx=Math.max(1,Math.min(COLS-2,startX)), sy=Math.max(1,Math.min(ROWS-2,startY));
+        const tx=Math.max(1,Math.min(COLS-2,targetX)), ty=Math.max(1,Math.min(ROWS-2,targetY));
+        const start=`${sx},${sy}`, goal=`${tx},${ty}`;
+        const queue=[[sx,sy]], came=new Map([[start,null]]);
+        let found=false;
+        const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+        while(queue.length) {
+          const [x,y]=queue.shift(), key=`${x},${y}`;
+          if(key===goal) {found=true;break;}
+          for(const [dx,dy] of dirs) {
+            const nx=x+dx, ny=y+dy, nk=`${nx},${ny}`;
+            if(walkable(nx,ny) && !came.has(nk)) {came.set(nk,key);queue.push([nx,ny]);}
+          }
+        }
+        if(!found) return [];
+        const path=[]; let cur=goal;
+        while(cur) { const [x,y]=cur.split(',').map(Number); path.push({x,y}); cur=came.get(cur); }
+        return path.reverse();
+      }
+      function moveCat(dt) {
+        catThink-=dt;
+        if(catThink<=0) {
+          catPath=findPath(toTile(cat.x),toTile(cat.y),toTile(player.x),toTile(player.y));
+          catThink=.32;
+        }
+        if(catPath.length>1) {
+          const next=center(catPath[1].x,catPath[1].y);
+          const dx=next.x-cat.x, dy=next.y-cat.y, dist=Math.hypot(dx,dy);
+          const step=cat.speed*dt;
+          if(dist<=step+1) {cat.x=next.x;cat.y=next.y;catPath.shift();}
+          else if(dist>0) {cat.x+=dx/dist*step;cat.y+=dy/dist*step;}
+        } else {
+          const dx=player.x-cat.x, dy=player.y-cat.y, d=Math.hypot(dx,dy)||1;
+          const nx=cat.x+dx/d*cat.speed*dt, ny=cat.y+dy/d*cat.speed*dt;
+          if(!circleHitsWall(nx,cat.y,cat.r)) cat.x=nx;
+          if(!circleHitsWall(cat.x,ny,cat.r)) cat.y=ny;
+        }
+      }
+      function update(dt) {
+        if(!running || paused || ended) return;
+        dt=Math.min(dt,.04);
+        updateFx(dt);
+        if(countdown>0) { countdown-=dt; return; }
+        invulnerable=Math.max(0,invulnerable-dt);
+        flash=Math.max(0,flash-dt);
+        movePlayer(dt); moveCat(dt);
+        if(Math.hypot(player.x-chocolate.x,player.y-chocolate.y)<28) {
+          score++; playTone(760,.12,'triangle'); burst(chocolate.x,chocolate.y,'#ffcf5a',14); popups.push({x:chocolate.x,y:chocolate.y-14,t:.7,text:'+1'});
+          if(score>best) {best=score;try{localStorage.setItem('chocolate-chase-best',String(best));}catch(_){} }
+          if(score>=10) {finish(true);return;}
+          if(score===5) {level=2; popups.push({x:W/2,y:60,t:1.4,text:'Nível 2! O gato ficou mais rápido!',big:true}); playTone(990,.15,'square');}
+          cat.speed=catSpeed();
+          placeChocolate(); updateHud();
+        }
+        if(invulnerable===0 && Math.hypot(player.x-cat.x,player.y-cat.y)<player.r+cat.r-3) {
+          lives--; playTone(180,.2,'sawtooth'); shake=.3; burst(player.x,player.y,'#ff6688',16); updateHud();
+          if(lives<=0) {finish(false);return;}
+          resetEntities(); flash=.25; countdown=.6;
+        }
+      }
+      function burst(x,y,color,n) {
+        for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=60+Math.random()*140;
+          particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5+Math.random()*.3,color});}
+      }
+      function updateFx(dt) {
+        shake=Math.max(0,shake-dt);
+        particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.93;p.vy*=.93;p.t-=dt;});
+        particles=particles.filter(p=>p.t>0);
+        popups.forEach(p=>{p.t-=dt;p.y-=24*dt;});
+        popups=popups.filter(p=>p.t>0);
+      }
+      function finish(won) {
+        running=false; ended=true; paused=false;
+        ui.pause.classList.add('hidden'); ui.result.classList.remove('hidden');
+        ui.resultTitle.textContent=won?'O ratinho conseguiu!':'O gato alcançou o ratinho!';
+        ui.resultText.textContent=won?`Você coletou os 10 chocolates e venceu no nível ${level}!`:`Você conseguiu pegar ${score} chocolate(s). Tente novamente e use os corredores para escapar!`;
+        updateHud(); playTone(won?900:140,.3,won?'triangle':'sawtooth');
+      }
+      function togglePause() {
+        if(!running || ended) return;
+        paused=!paused;
+        ui.pause.classList.toggle('hidden',!paused);
+        ui.pauseBtn.textContent=paused?'▶ Continuar':'Ⅱ Pausar';
+      }
+
+      function drawBackground() {
+        ctx.fillStyle='#d8ae72'; ctx.fillRect(0,0,W,H);
+        for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) {
+          const alt=(x+y)%2===0;
+          ctx.fillStyle=alt?'#e8c48a':'#dfb77c'; ctx.fillRect(x*TILE,y*TILE,TILE,TILE);
+          ctx.strokeStyle='rgba(130,82,42,.10)'; ctx.strokeRect(x*TILE,y*TILE,TILE,TILE);
+          if(!inside(x,y)) drawWall(x*TILE,y*TILE);
+        }
+        furniture.forEach(([x,y],i)=>drawFurniture(x*TILE,y*TILE,i));
+        // Um brilho suave acompanha o ratinho pela cozinha.
+        if(!player) return;
+        const glow=ctx.createRadialGradient(player.x,player.y,20,player.x,player.y,180);
+        glow.addColorStop(0,'rgba(255,244,173,.10)'); glow.addColorStop(1,'rgba(255,244,173,0)');
+        ctx.fillStyle=glow; ctx.fillRect(0,0,W,H);
+      }
+      function drawWall(x,y) {
+        ctx.fillStyle='#59405a'; ctx.fillRect(x,y,TILE,TILE);
+        ctx.fillStyle='#75566a'; ctx.fillRect(x+2,y+2,TILE-4,7);
+        ctx.strokeStyle='rgba(18,10,28,.35)'; ctx.strokeRect(x+1,y+1,TILE-2,TILE-2);
+      }
+      function drawFurniture(x,y,i) {
+        const palette=['#98533e','#45727a','#9b7041','#55734d','#77609a','#a05a64'];
+        ctx.save(); ctx.shadowColor='rgba(57,32,35,.28)'; ctx.shadowBlur=6; ctx.shadowOffsetY=4;
+        ctx.fillStyle=palette[i%palette.length]; roundRect(ctx,x+3,y+3,TILE-6,TILE-7,7); ctx.fill();
+        ctx.shadowColor='transparent'; ctx.fillStyle='rgba(255,226,174,.22)'; roundRect(ctx,x+7,y+7,TILE-14,6,3); ctx.fill();
+        ctx.strokeStyle='rgba(43,23,32,.45)'; ctx.lineWidth=2; roundRect(ctx,x+3,y+3,TILE-6,TILE-7,7); ctx.stroke();
+        ctx.restore();
+      }
+      function roundRect(c,x,y,w,h,r) {
+        c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+        c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+      }
+      function drawChocolate(x,y) {
+        ctx.save(); ctx.translate(x,y); ctx.rotate(-.18);
+        ctx.shadowColor='rgba(58,24,8,.45)'; ctx.shadowBlur=10; ctx.shadowOffsetY=4;
+        // Embalagem dourada aparecendo atrás da barra.
+        ctx.fillStyle='#e7a63b'; ctx.strokeStyle='#8c4518'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(-17,-9); ctx.lineTo(-12,-13); ctx.lineTo(14,-13); ctx.lineTo(18,-8); ctx.lineTo(17,11); ctx.lineTo(12,14); ctx.lineTo(-14,13); ctx.lineTo(-18,8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Barra de chocolate dividida em quadradinhos.
+        ctx.fillStyle='#6a2d18'; ctx.strokeStyle='#35150e'; ctx.lineWidth=2;
+        roundRect(ctx,-13,-12,26,24,4); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle='#a85b32'; ctx.lineWidth=1.5;
+        for(let x0=-4;x0<=4;x0+=8){ctx.beginPath();ctx.moveTo(x0,-10);ctx.lineTo(x0,10);ctx.stroke();}
+        ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(11,0);ctx.stroke();
+        ctx.strokeStyle='rgba(255,218,156,.65)';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(-10,-8);ctx.lineTo(9,-8);ctx.stroke();
+        ctx.restore();
+      }
+      function drawMouse(x,y,t) {
+        // Ratinho original roxo, de moletom turquesa.
+        ctx.save(); ctx.translate(x,y); const bob=Math.sin(t*10)*1.8; ctx.translate(0,bob);
+        // Cauda rosada.
+        ctx.strokeStyle='#e78b9e'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.beginPath();
+        ctx.moveTo(-8,10); ctx.quadraticCurveTo(-23,18,-29,8); ctx.quadraticCurveTo(-35,1,-29,-3); ctx.stroke();
+        // Orelhas grandes com interior coral.
+        ctx.fillStyle='#9872b9'; ctx.beginPath(); ctx.ellipse(-12,-14,10,13,-.2,0,Math.PI*2); ctx.ellipse(12,-14,10,13,.2,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#f2a1b1'; ctx.beginPath(); ctx.ellipse(-12,-14,6,9,-.2,0,Math.PI*2); ctx.ellipse(12,-14,6,9,.2,0,Math.PI*2); ctx.fill();
+        // Corpo e moletom.
+        ctx.fillStyle='#7856a1'; ctx.beginPath(); ctx.ellipse(0,9,12,14,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#39b9b0'; ctx.beginPath(); ctx.ellipse(0,10,10,11,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#b994d2'; ctx.beginPath(); ctx.arc(0,-4,14,0,Math.PI*2); ctx.fill();
+        // Focinho, olhos e nariz laranja.
+        ctx.fillStyle='#f3e5d2'; ctx.beginPath(); ctx.ellipse(0,3,8,6,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(-5,-7,3.2,5,0,0,Math.PI*2); ctx.ellipse(5,-7,3.2,5,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#252039'; ctx.beginPath(); ctx.ellipse(-4.5,-6,1.6,3,0,0,Math.PI*2); ctx.ellipse(5.5,-6,1.6,3,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#ef8b43'; ctx.beginPath(); ctx.arc(0,1,2.5,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle='#61436f'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(-3,8); ctx.quadraticCurveTo(0,11,4,8); ctx.stroke();
+        // Cordão do moletom.
+        ctx.strokeStyle='#d7fff0'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(-3,15); ctx.lineTo(-3,18); ctx.moveTo(3,15); ctx.lineTo(3,18); ctx.stroke();
+        ctx.restore();
+      }
+      function drawCat(x,y,t) {
+        // Gato original verde-azulado com lenço vermelho.
+        ctx.save(); ctx.translate(x,y); const bob=Math.sin(t*8)*1.4; ctx.translate(0,bob);
+        // Cauda escura com ponta arredondada.
+        ctx.strokeStyle='#243b52'; ctx.lineWidth=8; ctx.lineCap='round'; ctx.beginPath();
+        ctx.moveTo(-8,10); ctx.bezierCurveTo(-23,17,-29,0,-22,-12); ctx.stroke();
+        // Orelhas pontudas.
+        ctx.fillStyle='#39a99f'; ctx.beginPath(); ctx.moveTo(-13,-10); ctx.lineTo(-18,-29); ctx.lineTo(-2,-19); ctx.closePath();
+        ctx.moveTo(13,-10); ctx.lineTo(18,-29); ctx.lineTo(3,-19); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='#f0a2a0'; ctx.beginPath(); ctx.moveTo(-13,-14); ctx.lineTo(-15,-24); ctx.lineTo(-6,-18); ctx.closePath();
+        ctx.moveTo(13,-14); ctx.lineTo(15,-24); ctx.lineTo(7,-18); ctx.closePath(); ctx.fill();
+        // Corpo verde-azulado e manchas azul-marinho.
+        ctx.fillStyle='#3db4a8'; ctx.beginPath(); ctx.ellipse(0,7,16,18,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#253d58'; ctx.beginPath(); ctx.ellipse(-10,3,5,8,-.4,0,Math.PI*2); ctx.ellipse(10,11,4,6,.4,0,Math.PI*2); ctx.fill();
+        // Lenço vermelho.
+        ctx.fillStyle='#e64d43'; ctx.beginPath(); ctx.moveTo(-10,-9); ctx.lineTo(10,-9); ctx.lineTo(8,-2); ctx.lineTo(0,4); ctx.lineTo(-8,-2); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(8,-6); ctx.lineTo(19,-2); ctx.lineTo(13,7); ctx.closePath(); ctx.fill();
+        // Cabeça creme e focinho.
+        ctx.fillStyle='#46b9ad'; ctx.beginPath(); ctx.arc(0,-5,16,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#f6e8d3'; ctx.beginPath(); ctx.ellipse(-5,3,8,7,0,0,Math.PI*2); ctx.ellipse(5,3,8,7,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#f5c74e'; ctx.beginPath(); ctx.ellipse(-6,-9,4.2,7,0,0,Math.PI*2); ctx.ellipse(6,-9,4.2,7,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#182033'; ctx.beginPath(); ctx.ellipse(-6,-8,1.7,4,0,0,Math.PI*2); ctx.ellipse(6,-8,1.7,4,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#e98c80'; ctx.beginPath(); ctx.arc(0,2,2.6,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle='#f6e8d3'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-4,6); ctx.lineTo(-14,4); ctx.moveTo(4,6); ctx.lineTo(14,4); ctx.stroke();
+        ctx.restore();
+      }
+      function render(time) {
+        ctx.save();
+        if(shake>0) ctx.translate((Math.random()-.5)*8*shake*3,(Math.random()-.5)*8*shake*3);
+        drawBackground();
+        if(chocolate) drawChocolate(chocolate.x,chocolate.y+Math.sin(time/250)*3);
+        const sec=time/1000;
+        if(cat) drawCat(cat.x,cat.y,sec);
+        if(player) {
+          if(invulnerable<=0 || countdown>0 || Math.floor(time/90)%2===0) drawMouse(player.x,player.y,sec);
+        }
+        particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.t*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fill();});
+        ctx.globalAlpha=1;
+        popups.forEach(p=>{ctx.globalAlpha=Math.min(1,p.t*2);ctx.font=p.big?'900 26px Arial':'900 20px Arial';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3a1a10';ctx.strokeText(p.text,p.x,p.y);ctx.fillStyle='#ffe36a';ctx.fillText(p.text,p.x,p.y);});
+        ctx.globalAlpha=1;
+        if(countdown>0 && running) {ctx.font='900 64px Arial';ctx.textAlign='center';ctx.lineWidth=7;ctx.strokeStyle='#3a1a10';const t=countdown>.6?'Prepare!':'Vai!';ctx.strokeText(t,W/2,H/2);ctx.fillStyle='#fff2bb';ctx.fillText(t,W/2,H/2);}
+        ctx.restore();
+        if(flash>0) {ctx.fillStyle=`rgba(255,80,100,${flash*1.2})`;ctx.fillRect(0,0,W,H);}
+        if(paused && !ui.pause.classList.contains('hidden')) { /* A tela HTML cuida da pausa. */ }
+      }
+      function loop(timestamp) {
+        requestAnimationFrame(loop); // agenda primeiro: um erro isolado não congela o jogo
+        const dt=lastTime ? (timestamp-lastTime)/1000 : 0; lastTime=timestamp;
+        try { update(dt); render(timestamp); } catch(err) { console.error(err); }
+      }
+      resetEntities(); invulnerable=0; // personagens já aparecem atrás da tela inicial
+      requestAnimationFrame(loop);
+
+      $('startBtn').addEventListener('click',()=>{resetGame();playTone(520,.1);});
+      $('againBtn').addEventListener('click',()=>{resetGame();playTone(520,.1);});
+      $('resumeBtn').addEventListener('click',togglePause);
+      ui.pauseBtn.addEventListener('click',togglePause);
+      ui.soundBtn.addEventListener('click',()=>{soundOn=!soundOn;ui.soundBtn.textContent=soundOn?'♫ Som':'♪ Mudo';if(soundOn)playTone(660,.08);});
+      document.addEventListener('keydown',(e)=>{
+        const k=e.key.length===1?e.key.toLowerCase():e.key;
+        if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+        keys[k]=true;
+        if(k==='p' && !e.repeat) togglePause();
+        if((k==='Enter'||k===' ') && !running && !ended) resetGame();
+      });
+      document.addEventListener('keyup',(e)=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false;});
+      window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);Object.keys(touch).forEach(k=>touch[k]=false);});
+      document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused&&!ended)togglePause();});
+      document.querySelectorAll('[data-dir]').forEach(btn=>{
+        const dir=btn.dataset.dir;
+        const down=(e)=>{e.preventDefault();touch[dir]=true;btn.classList.add('pressed');};
+        const up=(e)=>{e.preventDefault();touch[dir]=false;btn.classList.remove('pressed');};
+        btn.addEventListener('pointerdown',down);btn.addEventListener('contextmenu',e=>e.preventDefault());btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
+      });
+      updateHud();
+    })();
+  </script>
+</body>
+</html>
